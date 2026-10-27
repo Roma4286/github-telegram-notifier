@@ -1,15 +1,22 @@
 from sqlalchemy import text
 from sqlalchemy.exc import OperationalError
-from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+from sqlalchemy.ext.asyncio import (
+    AsyncEngine,
+    AsyncSession,
+    async_sessionmaker,
+    create_async_engine,
+)
 
-from .config import settings
 
-engine = create_async_engine(settings.pg_url, echo=False, pool_pre_ping=True)
-
-Session = async_sessionmaker(bind=engine, expire_on_commit=False)
+def create_db_engine(url: str) -> AsyncEngine:
+    return create_async_engine(url, echo=False, pool_pre_ping=True)
 
 
-async def check_db_connection():
+def create_session_maker(engine: AsyncEngine) -> async_sessionmaker[AsyncSession]:
+    return async_sessionmaker(bind=engine, expire_on_commit=False)
+
+
+async def check_db_connection(engine: AsyncEngine):
     try:
         async with engine.connect() as connection:
             await connection.execute(text("SELECT 1"))

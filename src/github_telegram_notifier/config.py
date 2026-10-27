@@ -24,12 +24,25 @@ class Settings(BaseSettings):
 
     telegram_bot_token: str
 
-    @property
-    def pg_url(self) -> str:
+    def _make_pg_url(self, user: str, password: str) -> str:
         return (
-            f"postgresql+psycopg://{self.postgres_user}:{self.postgres_password}"
+            f"postgresql+psycopg://{user}:{password}"
             f"@{self.postgres_host}:{self.postgres_port}/{self.postgres_db}"
         )
+
+    @property
+    def pg_url(self) -> str:
+        return self._make_pg_url(self.postgres_user, self.postgres_password)
+
+    @property
+    def webhook_pg_url(self) -> str:
+        return self._make_pg_url(
+            self.postgres_webhook_user, self.postgres_webhook_password
+        )
+
+    @property
+    def api_pg_url(self) -> str:
+        return self._make_pg_url(self.postgres_api_user, self.postgres_api_password)
 
 
 settings = Settings()
