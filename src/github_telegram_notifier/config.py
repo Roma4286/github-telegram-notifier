@@ -16,6 +16,12 @@ class Settings(BaseSettings):
     postgres_user: str
     postgres_password: str
 
+    postgres_webhook_user: str
+    postgres_webhook_password: str
+
+    postgres_api_user: str
+    postgres_api_password: str
+
     telegram_bot_token: str
 
     @property
