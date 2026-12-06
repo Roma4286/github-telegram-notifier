@@ -83,4 +83,5 @@ def downgrade() -> None:
     op.drop_table("telegram_chats")
     op.drop_table("github_repositories")
     op.drop_table("users")
+    sa.Enum(name="userrole").drop(op.get_bind(), checkfirst=True)
     # ### end Alembic commands ###
