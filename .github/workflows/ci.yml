@@ -21,3 +21,55 @@ jobs:
 
       - name: Check formatting
         run: uv run ruff format --check .
+
+  migrations:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: github_telegram_notifier
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: pip
+
+      - name: Create .env
+        run: cp .env.example .env
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Check single migration head
+        run: |
+          HEADS=$(alembic heads | wc -l)
+          if [ "$HEADS" -ne 1 ]; then
+            echo "Expected 1 head, found $HEADS"
+            alembic heads
+            exit 1
+          fi
+
+      - name: Apply migrations on empty DB
+        run: alembic upgrade head
+
+      - name: Check models match migrations
+        run: alembic check
+
+      - name: Check downgrade and re-upgrade
+        run: |
+          alembic downgrade base
+          alembic upgrade head
