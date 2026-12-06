@@ -26,7 +26,7 @@ class Settings(BaseSettings):
 
     def _make_pg_url(self, user: str, password: str) -> str:
         return (
-            f"postgresql+psycopg://{user}:{password}"
+            f"postgresql+asyncpg://{user}:{password}"
             f"@{self.postgres_host}:{self.postgres_port}/{self.postgres_db}"
         )
 
