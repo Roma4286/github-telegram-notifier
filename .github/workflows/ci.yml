@@ -43,33 +43,33 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v5
+      - uses: astral-sh/setup-uv@v5
         with:
           python-version: "3.14"
-          cache: pip
+          enable-cache: true
 
       - name: Create .env
         run: cp .env.example .env
 
       - name: Install dependencies
-        run: pip install -r requirements.txt
+        run: uv sync --locked --no-install-project
 
       - name: Check single migration head
         run: |
-          HEADS=$(alembic heads | wc -l)
+          HEADS=$(uv run alembic heads | wc -l)
           if [ "$HEADS" -ne 1 ]; then
             echo "Expected 1 head, found $HEADS"
-            alembic heads
+            uv run alembic heads
             exit 1
           fi
 
       - name: Apply migrations on empty DB
-        run: alembic upgrade head
+        run: uv run alembic upgrade head
 
       - name: Check models match migrations
-        run: alembic check
+        run: uv run alembic check
 
       - name: Check downgrade and re-upgrade
         run: |
-          alembic downgrade base
-          alembic upgrade head
+          uv run alembic downgrade base
+          uv run alembic upgrade head
