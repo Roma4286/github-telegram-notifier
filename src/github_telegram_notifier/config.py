@@ -22,6 +22,20 @@ class Settings(BaseSettings):
     postgres_api_user: str
     postgres_api_password: str
 
+    github_webhook_secret: str
+
+    rabbitmq_user: str
+    rabbitmq_password: str
+    rabbitmq_host: str = "127.0.0.1"
+    rabbitmq_port: int = 5672
+
+    @property
+    def rabbitmq_url(self) -> str:
+        return (
+            f"amqp://{self.rabbitmq_user}:{self.rabbitmq_password}"
+            f"@{self.rabbitmq_host}:{self.rabbitmq_port}/"
+        )
+
     telegram_bot_token: str
 
     def _make_pg_url(self, user: str, password: str) -> str:
