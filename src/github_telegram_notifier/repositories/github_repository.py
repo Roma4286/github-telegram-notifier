@@ -3,7 +3,7 @@ from collections.abc import Sequence
 from sqlalchemy import select
 
 from ..models import Github_repository
-from .base import BaseRepository
+from .base_repository import BaseRepository
 
 
 class GithubRepositoryRepository(BaseRepository[Github_repository]):

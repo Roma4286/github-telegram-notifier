@@ -3,7 +3,7 @@ from collections.abc import Sequence
 from sqlalchemy import select
 
 from ..models import Telegram_chat
-from .base import BaseRepository
+from .base_repository import BaseRepository
 
 
 class TelegramChatRepository(BaseRepository[Telegram_chat]):

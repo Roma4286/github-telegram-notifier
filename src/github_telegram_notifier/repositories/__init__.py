@@ -1,9 +1,9 @@
-from .base import BaseRepository
-from .github_event import GithubEventRepository
+from .base_repository import BaseRepository
+from .github_event_repository import GithubEventRepository
 from .github_repository import GithubRepositoryRepository
-from .subscribe import SubscribeRepository
-from .telegram_chat import TelegramChatRepository
-from .user import UserRepository
+from .subscribe_repository import SubscribeRepository
+from .telegram_chat_repository import TelegramChatRepository
+from .user_repository import UserRepository
 
 __all__ = [
     "BaseRepository",

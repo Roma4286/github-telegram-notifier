@@ -3,7 +3,7 @@ from collections.abc import Collection, Sequence
 from sqlalchemy import select
 
 from ..models import Github_event
-from .base import BaseRepository
+from .base_repository import BaseRepository
 
 
 class GithubEventRepository(BaseRepository[Github_event]):

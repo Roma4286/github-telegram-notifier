@@ -2,7 +2,7 @@ from sqlalchemy import select
 
 from ..models import User, UserRole
 from ..security import hash_password
-from .base import BaseRepository
+from .base_repository import BaseRepository
 
 
 class UserRepository(BaseRepository[User]):

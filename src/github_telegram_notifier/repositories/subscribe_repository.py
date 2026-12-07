@@ -8,7 +8,7 @@ from ..models import (
     Telegram_chat,
     subscription_events,
 )
-from .base import BaseRepository
+from .base_repository import BaseRepository
 
 
 class SubscribeRepository(BaseRepository[Subscribe]):
