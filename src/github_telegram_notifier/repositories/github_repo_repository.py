@@ -6,7 +6,7 @@ from ..models import Github_repository
 from .base_repository import BaseRepository
 
 
-class GithubRepositoryRepository(BaseRepository[Github_repository]):
+class GithubRepoRepository(BaseRepository[Github_repository]):
     model = Github_repository
 
     async def create(
