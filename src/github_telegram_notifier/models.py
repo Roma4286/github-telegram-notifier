@@ -3,7 +3,14 @@ from __future__ import annotations
 import enum
 from datetime import datetime
 
-from sqlalchemy import Enum, ForeignKey, func
+from sqlalchemy import (
+    Column,
+    Enum,
+    ForeignKey,
+    Table,
+    UniqueConstraint,
+    func,
+)
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 from .security import verify_password
@@ -76,16 +83,40 @@ class Github_repository(Base):
     )
 
 
+class Github_event(Base):
+    __tablename__ = "github_events"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    code: Mapped[str] = mapped_column(unique=True)
+    title: Mapped[str] = mapped_column()
+
+
+subscription_events = Table(
+    "subscription_events",
+    Base.metadata,
+    Column(
+        "subscription_id",
+        ForeignKey("subscriptions.id", ondelete="CASCADE"),
+        primary_key=True,
+    ),
+    Column(
+        "event_id",
+        ForeignKey("github_events.id", ondelete="CASCADE"),
+        primary_key=True,
+    ),
+)
+
+
 class Subscribe(Base):
     __tablename__ = "subscriptions"
+    __table_args__ = (UniqueConstraint("telegram_chat_id", "github_repository_id"),)
 
+    id: Mapped[int] = mapped_column(primary_key=True)
     telegram_chat_id: Mapped[int] = mapped_column(
         ForeignKey("telegram_chats.id", ondelete="CASCADE"),
-        primary_key=True,
     )
     github_repository_id: Mapped[int] = mapped_column(
         ForeignKey("github_repositories.id", ondelete="CASCADE"),
-        primary_key=True,
     )
 
     telegram_chat: Mapped[Telegram_chat] = relationship(
@@ -95,6 +126,10 @@ class Subscribe(Base):
     github_repository: Mapped[Github_repository] = relationship(
         "Github_repository",
         back_populates="subscriptions",
+    )
+    events: Mapped[list[Github_event]] = relationship(
+        "Github_event",
+        secondary=subscription_events,
     )
 
     title: Mapped[str] = mapped_column()
