@@ -23,6 +23,7 @@ class Settings(BaseSettings):
     postgres_api_password: str
 
     github_webhook_secret: str
+    public_webhook_url: str
 
     secrets_encryption_key: str
 
