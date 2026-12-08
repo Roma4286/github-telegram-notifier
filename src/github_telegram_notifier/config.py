@@ -24,6 +24,8 @@ class Settings(BaseSettings):
 
     github_webhook_secret: str
 
+    secrets_encryption_key: str
+
     rabbitmq_user: str
     rabbitmq_password: str
     rabbitmq_host: str = "127.0.0.1"

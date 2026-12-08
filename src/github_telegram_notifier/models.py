@@ -13,7 +13,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
-from .security import verify_password
+from .security import decrypt_secret, encrypt_secret, verify_password
 
 
 class Base(DeclarativeBase):
@@ -32,6 +32,7 @@ class User(Base):
     username: Mapped[str] = mapped_column(unique=True)
     password_hash: Mapped[str] = mapped_column()
     role: Mapped[UserRole] = mapped_column(Enum(UserRole), default=UserRole.USER)
+    github_token_encrypted: Mapped[str | None] = mapped_column()
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
     telegram_chats: Mapped[list[Telegram_chat]] = relationship(
@@ -47,6 +48,16 @@ class User(Base):
 
     async def check_password(self, password: str) -> bool:
         return await verify_password(password, self.password_hash)
+
+    @property
+    def github_token(self) -> str | None:
+        if self.github_token_encrypted is None:
+            return None
+        return decrypt_secret(self.github_token_encrypted)
+
+    @github_token.setter
+    def github_token(self, value: str | None) -> None:
+        self.github_token_encrypted = None if value is None else encrypt_secret(value)
 
 
 class Telegram_chat(Base):
@@ -72,6 +83,7 @@ class Github_repository(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     title: Mapped[str | None] = mapped_column()
     url: Mapped[str] = mapped_column()
+    webhook_id: Mapped[int | None] = mapped_column()
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
