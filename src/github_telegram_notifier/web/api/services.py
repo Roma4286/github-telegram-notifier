@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ...github_urls import parse_repo_url
 from ...models import Github_event, Github_repository, User
-from ...repositories import GithubEventRepository, GithubRepoRepository
+from ...repositories import GithubEventRepository, GithubRepoRepository, UserRepository
 from ..webhook_service.github_client import (
     GithubError,
     check_token,
@@ -78,27 +78,77 @@ async def add_repository(
         ) from e
 
 
+async def _delete_unused_webhook(
+    repos: GithubRepoRepository, token: str, repository: Github_repository
+) -> None:
+    """Deletes the repository's webhook unless another user tracks it too.
+
+    Best effort: a leftover webhook does no harm, since events without
+    subscriptions are dropped.
+    """
+    if repository.webhook_id is None:
+        return
+    if len(await repos.get_by_url(repository.url)) > 1:
+        return
+    try:
+        await delete_webhook(
+            token, parse_repo_url(repository.url), repository.webhook_id
+        )
+    except (GithubError, httpx.HTTPError) as e:
+        logger.warning(
+            "Failed to delete webhook %s of %s: %s",
+            repository.webhook_id,
+            repository.url,
+            e,
+        )
+
+
 async def remove_repository(
     session: AsyncSession, user: User, repository: Github_repository
 ) -> None:
-    """Deletes the repository and, if no other user tracks it, its webhook.
-
-    Removing the webhook is best effort: a leftover one does no harm, since
-    events without subscriptions are dropped.
-    """
+    """Deletes the repository and, if no other user tracks it, its webhook."""
     repos = GithubRepoRepository(session)
-    shared = len(await repos.get_by_url(repository.url)) > 1
     token = user.github_token
-    if repository.webhook_id is not None and not shared and token is not None:
+    if token is not None:
+        await _delete_unused_webhook(repos, token, repository)
+    await repos.delete(repository)
+
+
+async def remove_github_token(session: AsyncSession, user: User) -> None:
+    """Deletes the webhooks created with the user's token, then the token.
+
+    The repositories and subscriptions stay, but without a webhook they get
+    no events until the user sets a token again.
+    """
+    token = user.github_token
+    if token is None:
+        return
+    repos = GithubRepoRepository(session)
+    for repository in await repos.get_by_user(user.id):
+        await _delete_unused_webhook(repos, token, repository)
+        repository.webhook_id = None
+    await UserRepository(session).update(user, github_token=None)
+
+
+async def restore_webhooks(session: AsyncSession, user: User) -> None:
+    """Recreates webhooks for the user's repositories that lost theirs.
+
+    Best effort: a repository the token has no admin rights on keeps
+    no webhook, and the failure is logged.
+    """
+    token = user.github_token
+    if token is None:
+        return
+    repos = GithubRepoRepository(session)
+    missing = [r for r in await repos.get_by_user(user.id) if r.webhook_id is None]
+    if not missing:
+        return
+    events = [event.code for event in await GithubEventRepository(session).get_all()]
+    for repository in missing:
         try:
-            await delete_webhook(
-                token, parse_repo_url(repository.url), repository.webhook_id
+            repository.webhook_id = await create_webhook(
+                token, parse_repo_url(repository.url), events
             )
         except (GithubError, httpx.HTTPError) as e:
-            logger.warning(
-                "Failed to delete webhook %s of %s: %s",
-                repository.webhook_id,
-                repository.url,
-                e,
-            )
-    await repos.delete(repository)
+            logger.warning("Failed to restore webhook of %s: %s", repository.url, e)
+    await session.commit()
