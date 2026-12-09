@@ -4,6 +4,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ENV_PATH = Path(__file__).resolve().parent.parent.parent / ".env"
 
+GITHUB_WEBHOOK_PATH = "/webhook/github"
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
@@ -24,6 +26,10 @@ class Settings(BaseSettings):
 
     github_webhook_secret: str
     public_webhook_url: str
+
+    @property
+    def github_webhook_url(self) -> str:
+        return self.public_webhook_url.rstrip("/") + GITHUB_WEBHOOK_PATH
 
     secrets_encryption_key: str
 

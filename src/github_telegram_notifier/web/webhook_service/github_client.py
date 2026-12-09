@@ -36,7 +36,7 @@ async def create_webhook(token: str, full_name: str, events: list[str]) -> int:
                 "active": True,
                 "events": events,
                 "config": {
-                    "url": settings.public_webhook_url,
+                    "url": settings.github_webhook_url,
                     "content_type": "json",
                     "secret": settings.github_webhook_secret,
                 },
@@ -52,7 +52,7 @@ async def create_webhook(token: str, full_name: str, events: list[str]) -> int:
             )
             _raise_for_status(hooks)
             for hook in hooks.json():
-                if hook["config"].get("url") == settings.public_webhook_url:
+                if hook["config"].get("url") == settings.github_webhook_url:
                     return hook["id"]
             raise GithubError(f"GitHub rejected the webhook: {r.text}")
         _raise_for_status(r)

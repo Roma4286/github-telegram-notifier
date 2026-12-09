@@ -4,13 +4,13 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
 
-from ...config import settings
+from ...config import GITHUB_WEBHOOK_PATH, settings
 from ...messaging import Publisher
 from ...repositories import GithubRepoRepository, SubscribeRepository
 from .db import session_maker
 from .formatters import FORMATTERS
 
-router = APIRouter(prefix="/webhook", tags=["webhook"])
+router = APIRouter(tags=["webhook"])
 
 
 def get_publisher(request: Request) -> Publisher:
@@ -29,7 +29,7 @@ def verify_signature(body: bytes, signature: str | None) -> bool:
     return hmac.compare_digest(expected, signature)
 
 
-@router.post("/github")
+@router.post(GITHUB_WEBHOOK_PATH)
 async def github_webhook(
     request: Request,
     publisher: Annotated[Publisher, Depends(get_publisher)],
