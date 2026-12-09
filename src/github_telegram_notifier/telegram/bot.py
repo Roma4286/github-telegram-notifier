@@ -4,10 +4,12 @@ import logging
 from aiogram import Dispatcher, F, Router
 from aiogram.enums import ChatMemberStatus, ChatType
 from aiogram.filters import CommandObject, CommandStart
-from aiogram.types import Message
+from aiogram.types import ChatMemberUpdated, Message
+from sqlalchemy.exc import IntegrityError
 
 from ..database import check_db_connection
 from ..repositories import ChatLinkCodeRepository, TelegramChatRepository
+from .chats import migrate_chat, unlink_chat
 from .client import bot
 from .db import engine, session_maker
 from .worker import run_worker
@@ -18,6 +20,7 @@ router = Router()
 
 GROUP_TYPES = {ChatType.GROUP, ChatType.SUPERGROUP}
 ADMIN_STATUSES = {ChatMemberStatus.CREATOR, ChatMemberStatus.ADMINISTRATOR}
+GONE_STATUSES = {ChatMemberStatus.LEFT, ChatMemberStatus.KICKED}
 
 
 async def is_group_admin(message: Message) -> bool:
@@ -48,10 +51,14 @@ async def link_chat(message: Message, command: CommandObject):
             return
         chats = TelegramChatRepository(session)
         existing = await chats.get_by_user_and_chat_id(user_id, chat.id)
-        if existing is None:
-            await chats.create(user_id=user_id, chat_id=chat.id, title=title)
-        else:
-            await chats.update(existing, title=title)
+        try:
+            if existing is None:
+                await chats.create(user_id=user_id, chat_id=chat.id, title=title)
+            else:
+                await chats.update(existing, title=title)
+        except IntegrityError:
+            # linked by another code of the same user at the same moment
+            await session.rollback()
 
     logger.info("Linked chat %s to user %s", chat.id, user_id)
     await message.answer(
@@ -70,14 +77,15 @@ async def start(message: Message):
 
 @router.message(F.migrate_to_chat_id)
 async def group_migrated(message: Message):
-    """A group that becomes a supergroup gets a new chat id."""
-    new_chat_id = message.migrate_to_chat_id
-    assert new_chat_id is not None
-    async with session_maker() as session:
-        await TelegramChatRepository(session).update_chat_id(
-            message.chat.id, new_chat_id
-        )
-    logger.info("Chat %s migrated to %s", message.chat.id, new_chat_id)
+    assert message.migrate_to_chat_id is not None
+    await migrate_chat(message.chat.id, message.migrate_to_chat_id)
+
+
+@router.my_chat_member()
+async def bot_membership_changed(update: ChatMemberUpdated):
+    """The bot was removed from a group or blocked in a private chat."""
+    if update.new_chat_member.status in GONE_STATUSES:
+        await unlink_chat(update.chat.id, f"bot is {update.new_chat_member.status}")
 
 
 async def main():
@@ -85,6 +93,9 @@ async def main():
     dp = Dispatcher()
     dp.include_router(router)
     try:
-        await asyncio.gather(dp.start_polling(bot), run_worker())
+        await asyncio.gather(
+            dp.start_polling(bot, allowed_updates=dp.resolve_used_update_types()),
+            run_worker(),
+        )
     finally:
         await engine.dispose()

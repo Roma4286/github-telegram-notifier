@@ -1,6 +1,6 @@
 from collections.abc import Sequence
 
-from sqlalchemy import select, update
+from sqlalchemy import delete, select, update
 
 from ..models import Telegram_chat
 from .base_repository import BaseRepository
@@ -44,3 +44,11 @@ class TelegramChatRepository(BaseRepository[Telegram_chat]):
             .values(chat_id=new_chat_id)
         )
         await self.session.commit()
+
+    async def delete_by_chat_id(self, chat_id: int) -> int:
+        """Unlinks the chat from every user. Returns how many links were removed."""
+        result = await self.session.execute(
+            delete(Telegram_chat).where(Telegram_chat.chat_id == chat_id)
+        )
+        await self.session.commit()
+        return result.rowcount
