@@ -8,7 +8,7 @@ from ...config import GITHUB_WEBHOOK_PATH, settings
 from ...messaging import Publisher
 from ...repositories import GithubRepoRepository, SubscribeRepository
 from .db import session_maker
-from .formatters import FORMATTERS
+from .formatters import FORMATTERS, fit_message
 
 router = APIRouter(tags=["webhook"])
 
@@ -52,6 +52,7 @@ async def github_webhook(
     text = formatter(payload)
     if text is None:
         return {"status": "ignored", "reason": "uninteresting action"}
+    text = fit_message(text)
 
     repo_url = payload["repository"]["html_url"]
 
