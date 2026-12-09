@@ -27,6 +27,10 @@ class Settings(BaseSettings):
 
     secrets_encryption_key: str
 
+    jwt_secret_key: str
+    jwt_algorithm: str
+    access_token_expire_minutes: int = 60 * 24
+
     rabbitmq_user: str
     rabbitmq_password: str
     rabbitmq_host: str = "127.0.0.1"

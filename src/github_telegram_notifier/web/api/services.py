@@ -1,0 +1,87 @@
+import logging
+from collections.abc import Collection, Iterator, Sequence
+from contextlib import contextmanager
+
+import httpx
+from fastapi import HTTPException, status
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from ...github_urls import parse_repo_url
+from ...models import Github_event, Github_repository, User
+from ...repositories import GithubEventRepository, GithubRepoRepository
+from ..webhook_service.github_client import GithubError, create_webhook, delete_webhook
+
+logger = logging.getLogger(__name__)
+
+
+@contextmanager
+def github_errors() -> Iterator[None]:
+    try:
+        yield
+    except GithubError as e:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, str(e)) from e
+    except httpx.HTTPError as e:
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, "GitHub is unavailable") from e
+
+
+async def get_events(
+    session: AsyncSession, codes: Collection[str]
+) -> Sequence[Github_event]:
+    events = await GithubEventRepository(session).get_by_codes(codes)
+    unknown = set(codes) - {event.code for event in events}
+    if unknown:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            f"Unknown events: {', '.join(sorted(unknown))}",
+        )
+    return events
+
+
+async def add_repository(
+    session: AsyncSession, user: User, url: str, title: str | None = None
+) -> Github_repository:
+    """Creates a webhook on GitHub with the user's token and saves the repository.
+
+    The webhook listens to every supported event: which ones reach a chat
+    is decided by its subscriptions.
+    """
+    token = user.github_token
+    if token is None:
+        raise HTTPException(
+            status.HTTP_400_BAD_REQUEST,
+            "Set a GitHub token first: PUT /api/users/me/github-token",
+        )
+    events = await GithubEventRepository(session).get_all()
+    with github_errors():
+        webhook_id = await create_webhook(
+            token, parse_repo_url(url), [event.code for event in events]
+        )
+    return await GithubRepoRepository(session).create(
+        user_id=user.id, url=url, title=title, webhook_id=webhook_id
+    )
+
+
+async def remove_repository(
+    session: AsyncSession, user: User, repository: Github_repository
+) -> None:
+    """Deletes the repository and, if no other user tracks it, its webhook.
+
+    Removing the webhook is best effort: a leftover one does no harm, since
+    events without subscriptions are dropped.
+    """
+    repos = GithubRepoRepository(session)
+    shared = len(await repos.get_by_url(repository.url)) > 1
+    token = user.github_token
+    if repository.webhook_id is not None and not shared and token is not None:
+        try:
+            await delete_webhook(
+                token, parse_repo_url(repository.url), repository.webhook_id
+            )
+        except (GithubError, httpx.HTTPError) as e:
+            logger.warning(
+                "Failed to delete webhook %s of %s: %s",
+                repository.webhook_id,
+                repository.url,
+                e,
+            )
+    await repos.delete(repository)

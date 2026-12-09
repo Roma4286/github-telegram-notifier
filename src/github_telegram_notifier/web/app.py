@@ -5,6 +5,7 @@ from fastapi import FastAPI
 from ..database import check_db_connection
 from ..messaging import Publisher
 from .api.db import engine as api_engine
+from .api.routers import router as api_router
 from .webhook_service.db import engine as webhook_engine
 from .webhook_service.router import router as webhook_router
 
@@ -25,3 +26,4 @@ async def lifespan(app: FastAPI):
 app = FastAPI(lifespan=lifespan)
 
 app.include_router(webhook_router)
+app.include_router(api_router)
