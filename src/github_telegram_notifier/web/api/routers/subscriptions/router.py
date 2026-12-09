@@ -1,9 +1,14 @@
 from fastapi import APIRouter, HTTPException, status
 
 from .....models import Subscribe, User
-from .....repositories import GithubRepoRepository, SubscribeRepository
+from .....repositories import (
+    GithubRepoRepository,
+    SubscribeRepository,
+    TelegramChatRepository,
+)
 from ...deps import CurrentUser, SessionDep
 from ...services import add_repository, get_events
+from ..chats.router import get_user_chat
 from .schemes import SubscriptionCreate, SubscriptionOut, SubscriptionUpdate
 
 router = APIRouter(prefix="/subscriptions", tags=["subscriptions"])
@@ -30,12 +35,14 @@ async def list_subscriptions(
 async def subscribe(
     data: SubscriptionCreate, user: CurrentUser, session: SessionDep
 ) -> SubscriptionOut:
-    """Subscribes a Telegram chat to events of a GitHub repository.
+    """Subscribes a linked Telegram chat to events of a GitHub repository.
 
-    The chat and the repository are added if needed (a new repository needs
-    the user's GitHub token). If the chat is already subscribed to the
-    repository, the subscription gets the new title and events.
+    The chat must be linked first (POST /api/chats/link). The repository
+    is added if needed, which needs the user's GitHub token. If the chat is
+    already subscribed to the repository, the subscription gets the new
+    title and events.
     """
+    await get_user_chat(TelegramChatRepository(session), user, data.telegram_chat_id)
     await get_events(session, data.events)
     repos = GithubRepoRepository(session)
     if await repos.get_by_user_and_url(user.id, data.repository_url) is None:
@@ -43,7 +50,7 @@ async def subscribe(
 
     sub = await SubscribeRepository(session).subscribe(
         user_id=user.id,
-        chat_id=data.chat_id,
+        telegram_chat_id=data.telegram_chat_id,
         repo_url=data.repository_url,
         title=data.title,
         event_codes=data.events,

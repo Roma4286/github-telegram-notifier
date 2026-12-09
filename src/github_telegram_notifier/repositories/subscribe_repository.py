@@ -60,16 +60,18 @@ class SubscribeRepository(BaseRepository[Subscribe]):
         self,
         *,
         user_id: int,
-        chat_id: int,
+        telegram_chat_id: int,
         repo_url: str,
         title: str,
         event_codes: Collection[str],
     ) -> Subscribe:
         result = await self.session.execute(
-            text("CALL subscribe(:user_id, :chat_id, :repo_url, :title, :event_codes)"),
+            text(
+                "CALL subscribe(:user_id, :telegram_chat_id, :repo_url, :title, :event_codes)"
+            ),
             {
                 "user_id": user_id,
-                "chat_id": chat_id,
+                "telegram_chat_id": telegram_chat_id,
                 "repo_url": normalize_repo_url(repo_url),
                 "title": title,
                 "event_codes": list(event_codes),

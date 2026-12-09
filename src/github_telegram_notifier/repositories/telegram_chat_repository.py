@@ -1,6 +1,6 @@
 from collections.abc import Sequence
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 
 from ..models import Telegram_chat
 from .base_repository import BaseRepository
@@ -35,3 +35,12 @@ class TelegramChatRepository(BaseRepository[Telegram_chat]):
             Telegram_chat.user_id == user_id, Telegram_chat.chat_id == chat_id
         )
         return (await self.session.scalars(stmt)).first()
+
+    async def update_chat_id(self, old_chat_id: int, new_chat_id: int) -> None:
+        """A group that becomes a supergroup gets a new chat id."""
+        await self.session.execute(
+            update(Telegram_chat)
+            .where(Telegram_chat.chat_id == old_chat_id)
+            .values(chat_id=new_chat_id)
+        )
+        await self.session.commit()

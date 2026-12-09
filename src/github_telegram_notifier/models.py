@@ -100,6 +100,17 @@ class Github_repository(Base):
     )
 
 
+class Chat_link_code(Base):
+    """One-time code that links a Telegram chat to a user through the bot."""
+
+    __tablename__ = "chat_link_codes"
+
+    code: Mapped[str] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    expires_at: Mapped[datetime] = mapped_column()
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
 class Github_event(Base):
     __tablename__ = "github_events"
 

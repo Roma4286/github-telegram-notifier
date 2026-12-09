@@ -9,7 +9,9 @@ from ..repositories.schemes import RepositoryOut
 
 
 class SubscriptionCreate(BaseModel):
-    chat_id: int = Field(description="Telegram chat id", examples=[123456789])
+    telegram_chat_id: int = Field(
+        description="Id of a linked chat from GET /api/chats", examples=[1]
+    )
     repository_url: RepoUrl
     title: Title
     events: EventCodes

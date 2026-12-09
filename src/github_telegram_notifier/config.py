@@ -24,6 +24,9 @@ class Settings(BaseSettings):
     postgres_api_user: str
     postgres_api_password: str
 
+    postgres_bot_user: str
+    postgres_bot_password: str
+
     github_webhook_secret: str
     public_webhook_url: str
 
@@ -50,6 +53,8 @@ class Settings(BaseSettings):
         )
 
     telegram_bot_token: str
+    telegram_bot_username: str
+    chat_link_code_ttl_minutes: int = 10
 
     def _make_pg_url(self, user: str, password: str) -> str:
         return (
@@ -70,6 +75,10 @@ class Settings(BaseSettings):
     @property
     def api_pg_url(self) -> str:
         return self._make_pg_url(self.postgres_api_user, self.postgres_api_password)
+
+    @property
+    def bot_pg_url(self) -> str:
+        return self._make_pg_url(self.postgres_bot_user, self.postgres_bot_password)
 
 
 settings = Settings()
