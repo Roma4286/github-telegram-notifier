@@ -51,6 +51,10 @@ class User(Base):
         return await verify_password(password, self.password_hash)
 
     @property
+    def has_github_token(self) -> bool:
+        return self.github_token_encrypted is not None
+
+    @property
     def github_token(self) -> str | None:
         if self.github_token_encrypted is None:
             return None

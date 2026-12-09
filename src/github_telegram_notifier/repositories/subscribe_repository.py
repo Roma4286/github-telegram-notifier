@@ -12,9 +12,32 @@ from ..models import (
 )
 from .base_repository import BaseRepository
 
+# Subscriptions are always returned with their relations: lazy loading
+# does not work with an async session
+_WITH_RELATIONS = (
+    selectinload(Subscribe.events),
+    selectinload(Subscribe.telegram_chat),
+    selectinload(Subscribe.github_repository),
+)
+
 
 class SubscribeRepository(BaseRepository[Subscribe]):
     model = Subscribe
+
+    async def get_with_relations(self, id: int) -> Subscribe | None:
+        return await self.session.get(
+            Subscribe, id, options=_WITH_RELATIONS, populate_existing=True
+        )
+
+    async def get_by_user(self, user_id: int) -> Sequence[Subscribe]:
+        stmt = (
+            select(Subscribe)
+            .join(Subscribe.telegram_chat)
+            .where(Telegram_chat.user_id == user_id)
+            .options(*_WITH_RELATIONS)
+            .order_by(Subscribe.id)
+        )
+        return (await self.session.scalars(stmt)).all()
 
     async def create(
         self,
@@ -54,12 +77,7 @@ class SubscribeRepository(BaseRepository[Subscribe]):
         )
         subscription_id = result.scalar_one()
         await self.session.commit()
-        subscription = await self.session.get(
-            Subscribe,
-            subscription_id,
-            options=[selectinload(Subscribe.events)],
-            populate_existing=True,
-        )
+        subscription = await self.get_with_relations(subscription_id)
         assert subscription is not None
         return subscription
 
