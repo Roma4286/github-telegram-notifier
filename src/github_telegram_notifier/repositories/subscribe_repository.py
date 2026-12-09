@@ -1,7 +1,9 @@
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 
-from sqlalchemy import select
+from sqlalchemy import select, text
+from sqlalchemy.orm import selectinload
 
+from ..github_urls import normalize_repo_url
 from ..models import (
     Github_event,
     Subscribe,
@@ -30,6 +32,36 @@ class SubscribeRepository(BaseRepository[Subscribe]):
                 events=list(events),
             )
         )
+
+    async def subscribe(
+        self,
+        *,
+        user_id: int,
+        chat_id: int,
+        repo_url: str,
+        title: str,
+        event_codes: Collection[str],
+    ) -> Subscribe:
+        result = await self.session.execute(
+            text("CALL subscribe(:user_id, :chat_id, :repo_url, :title, :event_codes)"),
+            {
+                "user_id": user_id,
+                "chat_id": chat_id,
+                "repo_url": normalize_repo_url(repo_url),
+                "title": title,
+                "event_codes": list(event_codes),
+            },
+        )
+        subscription_id = result.scalar_one()
+        await self.session.commit()
+        subscription = await self.session.get(
+            Subscribe,
+            subscription_id,
+            options=[selectinload(Subscribe.events)],
+            populate_existing=True,
+        )
+        assert subscription is not None
+        return subscription
 
     async def get_by_ids(
         self, *, telegram_chat_id: int, github_repository_id: int
