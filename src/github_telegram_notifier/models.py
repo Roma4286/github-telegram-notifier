@@ -4,6 +4,7 @@ import enum
 from datetime import datetime
 
 from sqlalchemy import (
+    BigInteger,
     Column,
     Enum,
     ForeignKey,
@@ -64,7 +65,7 @@ class Telegram_chat(Base):
     __tablename__ = "telegram_chats"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    chat_id: Mapped[int] = mapped_column()
+    chat_id: Mapped[int] = mapped_column(BigInteger)
     title: Mapped[str | None] = mapped_column()
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
