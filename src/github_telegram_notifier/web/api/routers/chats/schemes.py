@@ -5,9 +5,18 @@ from pydantic import BaseModel, Field
 from ...fields import ORMModel, Title
 
 
-class ChatCreate(BaseModel):
-    chat_id: int = Field(description="Telegram chat id", examples=[123456789])
-    title: Title | None = None
+class ChatLinkOut(BaseModel):
+    code: str
+    private_chat_url: str = Field(
+        description="Opens the bot: links your private chat with it"
+    )
+    group_chat_url: str = Field(
+        description="Adds the bot to a group you choose and links that group"
+    )
+    command: str = Field(
+        description="Or send this to the bot in an already added group"
+    )
+    expires_at: datetime
 
 
 class ChatUpdate(BaseModel):

@@ -1,9 +1,12 @@
+from datetime import timedelta
+
 from fastapi import APIRouter, HTTPException, status
 
+from .....config import settings
 from .....models import Telegram_chat, User
-from .....repositories import TelegramChatRepository
+from .....repositories import ChatLinkCodeRepository, TelegramChatRepository
 from ...deps import CurrentUser, SessionDep
-from .schemes import ChatCreate, ChatOut, ChatUpdate
+from .schemes import ChatLinkOut, ChatOut, ChatUpdate
 
 router = APIRouter(prefix="/chats", tags=["chats"])
 
@@ -23,15 +26,25 @@ async def list_chats(user: CurrentUser, session: SessionDep) -> list[ChatOut]:
     return [ChatOut.model_validate(chat) for chat in chats]
 
 
-@router.post("", status_code=status.HTTP_201_CREATED)
-async def create_chat(
-    data: ChatCreate, user: CurrentUser, session: SessionDep
-) -> ChatOut:
-    chats = TelegramChatRepository(session)
-    if await chats.get_by_user_and_chat_id(user.id, data.chat_id) is not None:
-        raise HTTPException(status.HTTP_409_CONFLICT, "Chat is already added")
-    chat = await chats.create(user_id=user.id, chat_id=data.chat_id, title=data.title)
-    return ChatOut.model_validate(chat)
+@router.post("/link", status_code=status.HTTP_201_CREATED)
+async def create_chat_link(user: CurrentUser, session: SessionDep) -> ChatLinkOut:
+    """Issues a one-time code to link a Telegram chat through the bot.
+
+    Chats cannot be added by id: only the bot knows for sure which chat a
+    message came from, so the owner of the chat has to send it the code.
+    """
+    link = await ChatLinkCodeRepository(session).create(
+        user_id=user.id,
+        ttl=timedelta(minutes=settings.chat_link_code_ttl_minutes),
+    )
+    bot_url = f"https://t.me/{settings.telegram_bot_username}"
+    return ChatLinkOut(
+        code=link.code,
+        private_chat_url=f"{bot_url}?start={link.code}",
+        group_chat_url=f"{bot_url}?startgroup={link.code}",
+        command=f"/start@{settings.telegram_bot_username} {link.code}",
+        expires_at=link.expires_at,
+    )
 
 
 @router.get("/{id}")
