@@ -17,13 +17,42 @@ def _headers(token: str) -> dict[str, str]:
     }
 
 
+# Classic tokens need one of these scopes to create repository webhooks
+WEBHOOK_SCOPES = {"repo", "admin:repo_hook", "write:repo_hook"}
+
+
+class InvalidTokenError(GithubError):
+    pass
+
+
 def _raise_for_status(r: httpx.Response) -> None:
-    if r.status_code in (401, 403, 404):
-        raise GithubError(
-            "No access: check the token and that you have admin rights on the repo"
-        )
+    if r.status_code == 401:
+        raise InvalidTokenError("GitHub token is invalid, expired or revoked")
+    if r.status_code in (403, 404):
+        raise GithubError("No access: you need admin rights on the repository")
     if r.is_error:
         raise GithubError(f"GitHub API error {r.status_code}: {r.text}")
+
+
+async def check_token(token: str) -> None:
+    """Checks that the token works and is allowed to manage webhooks.
+
+    Classic tokens report their scopes in X-OAuth-Scopes. Fine-grained
+    tokens have no such header: their permissions are per repository,
+    so they are checked when a webhook is created.
+    """
+    async with httpx.AsyncClient(timeout=10) as client:
+        r = await client.get(f"{API}/user", headers=_headers(token))
+    _raise_for_status(r)
+    header = r.headers.get("X-OAuth-Scopes")
+    if header is None:
+        return
+    scopes = {scope.strip() for scope in header.split(",") if scope.strip()}
+    if not scopes & WEBHOOK_SCOPES:
+        raise InvalidTokenError(
+            "GitHub token cannot manage webhooks: it needs the "
+            "'admin:repo_hook' or 'repo' scope"
+        )
 
 
 async def create_webhook(token: str, full_name: str, events: list[str]) -> int:

@@ -9,7 +9,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from ...github_urls import parse_repo_url
 from ...models import Github_event, Github_repository, User
 from ...repositories import GithubEventRepository, GithubRepoRepository
-from ..webhook_service.github_client import GithubError, create_webhook, delete_webhook
+from ..webhook_service.github_client import (
+    GithubError,
+    check_token,
+    create_webhook,
+    delete_webhook,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -22,6 +27,11 @@ def github_errors() -> Iterator[None]:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, str(e)) from e
     except httpx.HTTPError as e:
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, "GitHub is unavailable") from e
+
+
+async def check_github_token(token: str) -> None:
+    with github_errors():
+        await check_token(token)
 
 
 async def get_events(
