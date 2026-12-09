@@ -12,7 +12,7 @@ from aiogram.exceptions import (
 from aiolimiter import AsyncLimiter
 
 from ..messaging import FAILED_QUEUE, QUEUE, Consumer, Publisher
-from .bot import deliver_message
+from .client import deliver_message
 
 logger = logging.getLogger(__name__)
 
