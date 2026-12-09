@@ -17,11 +17,6 @@ def _headers(token: str) -> dict[str, str]:
     }
 
 
-def parse_repo_url(url: str) -> str:
-    """https://github.com/owner/repo -> owner/repo"""
-    return url.rstrip("/").removesuffix(".git").split("github.com/")[1]
-
-
 async def create_webhook(token: str, full_name: str, events: list[str]) -> int:
     async with httpx.AsyncClient(timeout=10) as client:
         r = await client.post(
