@@ -4,6 +4,7 @@ from contextlib import contextmanager
 
 import httpx
 from fastapi import HTTPException, status
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ...github_urls import parse_repo_url
@@ -66,9 +67,15 @@ async def add_repository(
         webhook_id = await create_webhook(
             token, parse_repo_url(url), [event.code for event in events]
         )
-    return await GithubRepoRepository(session).create(
-        user_id=user.id, url=url, title=title, webhook_id=webhook_id
-    )
+    try:
+        return await GithubRepoRepository(session).create(
+            user_id=user.id, url=url, title=title, webhook_id=webhook_id
+        )
+    except IntegrityError as e:
+        await session.rollback()
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "Repository is already added"
+        ) from e
 
 
 async def remove_repository(

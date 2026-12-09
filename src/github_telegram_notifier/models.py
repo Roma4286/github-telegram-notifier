@@ -67,6 +67,9 @@ class User(Base):
 
 class Telegram_chat(Base):
     __tablename__ = "telegram_chats"
+    __table_args__ = (
+        UniqueConstraint("user_id", "chat_id", name="uq_telegram_chats_user_chat"),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     chat_id: Mapped[int] = mapped_column(BigInteger)
@@ -84,6 +87,9 @@ class Telegram_chat(Base):
 
 class Github_repository(Base):
     __tablename__ = "github_repositories"
+    __table_args__ = (
+        UniqueConstraint("user_id", "url", name="uq_github_repositories_user_url"),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     title: Mapped[str | None] = mapped_column()
