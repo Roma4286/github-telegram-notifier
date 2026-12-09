@@ -76,3 +76,52 @@ jobs:
         run: |
           uv run alembic downgrade base
           uv run alembic upgrade head
+
+  tests:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: github_telegram_notifier
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      # a missing database must fail the job, not skip the integration tests
+      TESTS_REQUIRE_DB: "1"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.14"
+          enable-cache: true
+
+      - name: Create .env
+        run: |
+          cp .env.example .env
+          KEY=$(python3 -c "import base64, os; print(base64.urlsafe_b64encode(os.urandom(32)).decode())")
+          sed -i "s|^SECRETS_ENCRYPTION_KEY=.*|SECRETS_ENCRYPTION_KEY=$KEY|" .env
+          JWT=$(python3 -c "import secrets; print(secrets.token_hex(32))")
+          sed -i "s|^JWT_SECRET_KEY=.*|JWT_SECRET_KEY=$JWT|" .env
+          # aiogram checks the token format at import; tests never call Telegram
+          sed -i "s|^TELEGRAM_BOT_TOKEN=.*|TELEGRAM_BOT_TOKEN=123456:ci-token-not-used-by-tests|" .env
+
+      - name: Install dependencies
+        run: uv sync --locked
+
+      - name: Apply migrations
+        run: uv run alembic upgrade head
+
+      - name: Run tests
+        run: uv run pytest -v
