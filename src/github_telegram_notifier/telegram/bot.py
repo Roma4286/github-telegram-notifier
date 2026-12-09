@@ -51,7 +51,6 @@ async def link_chat(message: Message, command: CommandObject):
         if existing is None:
             await chats.create(user_id=user_id, chat_id=chat.id, title=title)
         else:
-            # the code is spent either way: commit its deletion with the update
             await chats.update(existing, title=title)
 
     logger.info("Linked chat %s to user %s", chat.id, user_id)

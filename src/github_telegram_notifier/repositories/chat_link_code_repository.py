@@ -11,7 +11,6 @@ class ChatLinkCodeRepository(BaseRepository[Chat_link_code]):
     model = Chat_link_code
 
     async def create(self, *, user_id: int, ttl: timedelta) -> Chat_link_code:
-        # expired codes are useless: clean them up on the way
         await self.session.execute(
             delete(Chat_link_code).where(Chat_link_code.expires_at <= func.now())
         )

@@ -21,7 +21,7 @@ async def register(data: UserCreate, session: SessionDep) -> UserOut:
         raise HTTPException(status.HTTP_409_CONFLICT, "Username is already taken")
     try:
         user = await users.create(username=data.username, password=data.password)
-    except IntegrityError as e:  # registered concurrently
+    except IntegrityError as e:
         raise HTTPException(
             status.HTTP_409_CONFLICT, "Username is already taken"
         ) from e

@@ -17,7 +17,6 @@ def _headers(token: str) -> dict[str, str]:
     }
 
 
-# Classic tokens need one of these scopes to create repository webhooks
 WEBHOOK_SCOPES = {"repo", "admin:repo_hook", "write:repo_hook"}
 
 
@@ -94,5 +93,5 @@ async def delete_webhook(token: str, full_name: str, hook_id: int) -> None:
             f"{API}/repos/{full_name}/hooks/{hook_id}", headers=_headers(token)
         )
         if r.status_code == 404:
-            return  # already deleted
+            return
         _raise_for_status(r)
