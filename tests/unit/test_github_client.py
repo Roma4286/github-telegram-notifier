@@ -77,8 +77,8 @@ class TestCreateWebhook:
         ("status", "error", "message"),
         [
             (401, InvalidTokenError, "invalid"),
-            (403, GithubError, "admin rights"),
-            (404, GithubError, "admin rights"),
+            (403, GithubError, "The token is invalid"),
+            (404, GithubError, "The token is invalid"),
             (500, GithubError, "GitHub API error 500"),
         ],
     )
