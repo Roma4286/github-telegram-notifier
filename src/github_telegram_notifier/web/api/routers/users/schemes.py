@@ -15,6 +15,4 @@ class UserOut(ORMModel):
 
 
 class GithubTokenIn(BaseModel):
-    token: str = Field(
-        min_length=1, examples=["ghp_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"]
-    )
+    token: str = Field(min_length=1, examples=["github_pat_xxxxxxxxxxxxxxxxxxxx"])
