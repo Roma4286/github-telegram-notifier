@@ -9,7 +9,7 @@ from .....config import settings
 from .....models import User
 from .....repositories import RefreshTokenRepository, UserRepository
 from ...auth import create_access_token
-from ...deps import CurrentUser, SessionDep
+from ...deps import SessionDep
 from ..users.schemes import UserOut
 from .schemes import RefreshTokenIn, Token, UserCreate
 
@@ -70,9 +70,3 @@ async def logout(data: RefreshTokenIn, session: SessionDep) -> None:
     Access tokens already issued stay valid until they expire.
     """
     await RefreshTokenRepository(session).revoke(data.refresh_token)
-
-
-@router.post("/logout-all", status_code=status.HTTP_204_NO_CONTENT)
-async def logout_all(user: CurrentUser, session: SessionDep) -> None:
-    """Closes every session of the user, on all devices."""
-    await RefreshTokenRepository(session).revoke_all(user.id)
