@@ -28,7 +28,9 @@ def _raise_for_status(r: httpx.Response) -> None:
     if r.status_code == 401:
         raise InvalidTokenError("GitHub token is invalid, expired or revoked")
     if r.status_code in (403, 404):
-        raise GithubError("No access: you need admin rights on the repository")
+        raise GithubError(
+            "GitHub token error: The token is invalid, expired, or lacks the required permissions for the repository or webhooks."
+        )
     if r.is_error:
         raise GithubError(f"GitHub API error {r.status_code}: {r.text}")
 
