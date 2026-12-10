@@ -38,7 +38,8 @@ class Settings(BaseSettings):
 
     jwt_secret_key: str
     jwt_algorithm: str
-    access_token_expire_minutes: int = 60 * 24
+    access_token_expire_minutes: int = 15
+    refresh_token_expire_days: int = 30
 
     rabbitmq_user: str
     rabbitmq_password: str

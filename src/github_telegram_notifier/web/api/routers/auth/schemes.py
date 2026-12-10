@@ -13,4 +13,9 @@ class UserCreate(BaseModel):
 
 class Token(BaseModel):
     access_token: str
+    refresh_token: str
     token_type: str = "bearer"
+
+
+class RefreshTokenIn(BaseModel):
+    refresh_token: str = Field(max_length=256)
