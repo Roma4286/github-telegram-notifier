@@ -19,7 +19,7 @@ from .schemes import (
     PurgeFailedQueueResponse,
 )
 
-router = APIRouter(prefix="/api/admin", tags=["admin"])
+router = APIRouter(prefix="/admin", tags=["admin"])
 
 
 def _ensure_admin(user: User) -> User:
