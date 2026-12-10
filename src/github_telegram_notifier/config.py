@@ -57,6 +57,8 @@ class Settings(BaseSettings):
     telegram_bot_username: str
     chat_link_code_ttl_minutes: int = 10
 
+    origins: list[str]
+
     def _make_pg_url(self, user: str, password: str) -> str:
         return (
             f"postgresql+asyncpg://{user}:{password}"
