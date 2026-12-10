@@ -31,6 +31,12 @@ class TestAccessToken:
         )
         assert decode_access_token(token) is None
 
+    def test_token_without_an_expiry_is_rejected(self):
+        token = jwt.encode(
+            {"sub": "42"}, settings.jwt_secret_key, algorithm=settings.jwt_algorithm
+        )
+        assert decode_access_token(token) is None
+
     def test_garbage_is_rejected(self):
         assert decode_access_token("not-a-token") is None
 

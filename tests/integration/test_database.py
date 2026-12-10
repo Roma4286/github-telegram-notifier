@@ -110,6 +110,7 @@ async def test_a_repository_is_added_by_a_user_once(user):
     [
         "SELECT password_hash FROM users",
         "SELECT * FROM chat_link_codes",
+        "SELECT * FROM refresh_tokens",
         "DELETE FROM subscriptions",
         "CALL subscribe(1, 1, 'u', 't', ARRAY['push'])",
     ],
@@ -131,6 +132,7 @@ async def test_webhook_role_reads_subscriptions():
         "SELECT * FROM users",
         "INSERT INTO chat_link_codes VALUES ('x', 1, now(), now())",
         "SELECT * FROM subscriptions",
+        "SELECT * FROM refresh_tokens",
         "UPDATE telegram_chats SET user_id = 1",
     ],
 )
