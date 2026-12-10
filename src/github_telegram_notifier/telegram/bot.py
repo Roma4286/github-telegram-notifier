@@ -57,14 +57,10 @@ async def link_chat(message: Message, command: CommandObject):
             else:
                 await chats.update(existing, title=title)
         except IntegrityError:
-            # linked by another code of the same user at the same moment
             await session.rollback()
 
     logger.info("Linked chat %s to user %s", chat.id, user_id)
-    await message.answer(
-        "Chat linked. Now subscribe it to repositories in the API: "
-        "its id is in GET /api/chats"
-    )
+    await message.answer("Chat linked")
 
 
 @router.message(CommandStart())
