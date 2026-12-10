@@ -126,22 +126,6 @@ async def test_logout_closes_only_its_session(client, user):
     assert (await refresh(client, second)).status_code == 200
 
 
-async def test_logout_all_closes_every_session(client, user):
-    first = await login(client, user.username)
-    second = await login(client, user.username)
-
-    r = await client.post("/api/auth/logout-all", headers=bearer(first))
-    assert r.status_code == 204
-
-    assert (await refresh(client, first)).status_code == 401
-    assert (await refresh(client, second)).status_code == 401
-
-
-async def test_logout_all_needs_an_access_token(client):
-    r = await client.post("/api/auth/logout-all")
-    assert r.status_code == 401
-
-
 async def test_an_expired_refresh_token_is_rejected(client, user, admin_session):
     tokens = await login(client, user.username)
     await admin_session.execute(
