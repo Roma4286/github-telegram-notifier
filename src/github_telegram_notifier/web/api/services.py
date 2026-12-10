@@ -60,7 +60,7 @@ async def add_repository(
     if token is None:
         raise HTTPException(
             status.HTTP_400_BAD_REQUEST,
-            "Set a GitHub token first: PUT /api/users/me/github-token",
+            "Set a GitHub token first",
         )
     events = await GithubEventRepository(session).get_all()
     with github_errors():
